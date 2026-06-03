@@ -1,0 +1,16 @@
+# Dependencies
+node_modules/
+
+# Build outputs
+dist/
+*.tsbuildinfo
+
+# Environment configurations
+.env
+
+# Test outputs and screenshots
+*.png
+*.log
+
+# OS generated files
+.DS_Store
