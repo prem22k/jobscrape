@@ -143,8 +143,24 @@ export async function getJobsPaginated(
     if (filters.status === 'Applied') query.applied = true;
     if (filters.status === 'Pending') query.applied = { $ne: true };
 
-    if (filters.jobType === 'Internship') query.is_internship = true;
-    if (filters.jobType === 'Full-Time') query.is_internship = { $ne: true };
+    if (filters.jobType === 'Internship') {
+      andClauses.push({
+        $or: [
+          { is_internship: true },
+          { title: { $regex: 'intern', $options: 'i' } },
+          { position: { $regex: 'intern', $options: 'i' } },
+        ]
+      });
+    }
+    if (filters.jobType === 'Full-Time') {
+      andClauses.push({
+        $and: [
+          { is_internship: { $ne: true } },
+          { title: { $not: { $regex: 'intern', $options: 'i' } } },
+          { position: { $not: { $regex: 'intern', $options: 'i' } } },
+        ]
+      });
+    }
 
     if (filters.timeFilter && filters.timeFilter !== 'All') {
       const now = new Date();

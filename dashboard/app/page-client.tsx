@@ -72,18 +72,33 @@ export default function DashboardClient({ initialJobs }: DashboardClientProps) {
     setSelectedSalaryRanges([]);
   }, [currencyTiers, jobType, locationType, sources]);
 
-  const fetchJobs = async (pageNumber: number, append: boolean = false) => {
-    const filters = {
-      searchQuery: deferredSearchQuery,
-      sources,
-      locationType,
-      currencyTiers,
-      minScore: deferredMinScore,
-      status,
-      jobType,
-      timeFilter,
-      sortBy
-    };
+  // Keep a ref to always-current filters so the pagination effect never uses stale closures
+  const currentFiltersRef = useRef({
+    searchQuery: deferredSearchQuery,
+    sources,
+    locationType,
+    currencyTiers,
+    minScore: deferredMinScore,
+    status,
+    jobType,
+    timeFilter,
+    sortBy,
+  });
+  // Sync the ref on every render
+  currentFiltersRef.current = {
+    searchQuery: deferredSearchQuery,
+    sources,
+    locationType,
+    currencyTiers,
+    minScore: deferredMinScore,
+    status,
+    jobType,
+    timeFilter,
+    sortBy,
+  };
+
+  const fetchJobs = async (pageNumber: number, append: boolean = false, overrideFilters?: typeof currentFiltersRef.current) => {
+    const filters = overrideFilters ?? currentFiltersRef.current;
     
     try {
       const { jobs: newJobs, hasMore: more, total } = await getJobsPaginated(pageNumber, 20, filters);
@@ -118,11 +133,22 @@ export default function DashboardClient({ initialJobs }: DashboardClientProps) {
     
     setIsFetching(true);
     setPage(1);
-    fetchJobs(1, false);
+    // Pass explicit snapshot of current filters to avoid any closure timing issues
+    fetchJobs(1, false, {
+      searchQuery: deferredSearchQuery,
+      sources,
+      locationType,
+      currencyTiers,
+      minScore: deferredMinScore,
+      status,
+      jobType,
+      timeFilter,
+      sortBy,
+    });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [deferredSearchQuery, sources, locationType, currencyTiers, deferredMinScore, status, jobType, timeFilter, sortBy]);
 
-  // Trigger loading more when page increments
+  // Trigger loading more when page increments — uses the ref so it always has latest filters
   useEffect(() => {
     if (page > 1) {
       setIsLoadingMore(true);
@@ -130,6 +156,7 @@ export default function DashboardClient({ initialJobs }: DashboardClientProps) {
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [page]);
+
 
   // Intersection Observer for Infinite Scroll
   useEffect(() => {
