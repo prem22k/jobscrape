@@ -56,5 +56,22 @@ const jobListingSchema = new Schema<IJobListing>({
   company_logo: { type: String }
 });
 
+// ─── Indexes ────────────────────────────────────────────────────────────────
+// These cover the most common filter + sort combinations in getJobsPaginated.
+// Without them every query does a full collection scan.
+jobListingSchema.index({ skills_match_score: -1, scrapedAt: -1 }); // default sort
+jobListingSchema.index({ source: 1, scrapedAt: -1 });               // source filter
+jobListingSchema.index({ is_internship: 1, skills_match_score: -1 });// job-type filter
+jobListingSchema.index({ location_type: 1, skills_match_score: -1 });// location filter
+jobListingSchema.index({ applied: 1, scrapedAt: -1 });               // status filter
+jobListingSchema.index({ currency_tier: 1 });                         // currency filter
+jobListingSchema.index({ scrapedAt: -1 });                            // newest-first sort
+// Text index for keyword search (title, company, description)
+jobListingSchema.index(
+  { title: 'text', company: 'text', description: 'text' },
+  { weights: { title: 10, company: 5, description: 1 }, name: 'job_text_search' }
+);
+
 // Prevent Mongoose from compiling the model multiple times in Next.js development
 export const JobListing: Model<IJobListing> = mongoose.models.JobListing || mongoose.model<IJobListing>('JobListing', jobListingSchema);
+
