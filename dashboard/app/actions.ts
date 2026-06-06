@@ -90,19 +90,21 @@ export async function getJobsPaginated(
     await connectDB();
 
     const query: any = {};
+    // We accumulate top-level $and clauses to avoid overwriting each other.
+    // This lets search words, location, and other filters coexist safely.
+    const andClauses: any[] = [];
 
     if (filters.searchQuery) {
       const q = filters.searchQuery;
-      // Also match our generated keywords if passed as a space-separated search query
-      const words = q.split(' ').map(w => w.trim()).filter(Boolean);
-      if (words.length > 0) {
-        query.$and = words.map((w: string) => ({
+      const words = q.split(' ').map((w: string) => w.trim()).filter(Boolean);
+      for (const w of words) {
+        andClauses.push({
           $or: [
             { title: { $regex: w, $options: 'i' } },
             { company: { $regex: w, $options: 'i' } },
             { description: { $regex: w, $options: 'i' } },
           ]
-        }));
+        });
       }
     }
 
@@ -112,10 +114,22 @@ export async function getJobsPaginated(
 
     if (filters.locationType && filters.locationType !== 'All') {
       if (filters.locationType === 'Remote') {
-        query.$or = [{ isRemote: true }, { location_type: 'Remote' }, { location: { $regex: 'remote', $options: 'i' } }];
+        andClauses.push({ $or: [{ isRemote: true }, { location_type: 'Remote' }, { location: { $regex: 'remote', $options: 'i' } }] });
       } else if (filters.locationType === 'Hyderabad') {
-        query.$or = [{ location_type: 'Hyderabad' }, { location: { $regex: 'hyderabad', $options: 'i' } }];
+        andClauses.push({ $or: [{ location_type: 'Hyderabad' }, { location: { $regex: 'hyderabad', $options: 'i' } }] });
+      } else if (filters.locationType === 'Other') {
+        andClauses.push({
+          $and: [
+            { location_type: { $nin: ['Remote', 'Hyderabad'] } },
+            { isRemote: { $ne: true } },
+            { location: { $not: { $regex: 'remote|hyderabad', $options: 'i' } } },
+          ]
+        });
       }
+    }
+
+    if (andClauses.length > 0) {
+      query.$and = andClauses;
     }
 
     if (filters.currencyTiers && filters.currencyTiers.length > 0 && !filters.currencyTiers.includes('All')) {
@@ -143,9 +157,11 @@ export async function getJobsPaginated(
       }
     }
 
+    // Sort: 'Score' and 'Best Match' both map to score-first ordering
     let sort: any = { skills_match_score: -1, scrapedAt: -1 };
+    if (filters.sortBy === 'Score' || filters.sortBy === 'Best Match') sort = { skills_match_score: -1, scrapedAt: -1 };
     if (filters.sortBy === 'Newest First') sort = { scrapedAt: -1 };
-    if (filters.sortBy === 'Company A–Z') sort = { company: 1 };
+    if (filters.sortBy === 'Company A–Z' || filters.sortBy === 'Company A-Z') sort = { company: 1 };
     // Salary sort not perfectly supported at DB level due to string currencies
 
     const total = await JobListing.countDocuments(query);

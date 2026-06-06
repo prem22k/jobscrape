@@ -254,8 +254,8 @@ export default function DashboardClient({ initialJobs }: DashboardClientProps) {
 
   const deferredSortedJobs = useDeferredValue(localFilteredJobs);
 
-  const sourceOptions = ['All', 'YC', 'Internshala', 'Wellfound', 'HackerNews', 'Unstop', 'Greenhouse', 'Arbeitnow', 'Ashby', 'Lever', 'BambooHR', 'Workable'];
-  const locationOptions = ['All', 'Remote', 'Hyderabad'];
+  const sourceOptions = ['All', 'YC', 'Internshala', 'Wellfound', 'HackerNews', 'Unstop', 'Greenhouse', 'Arbeitnow', 'Ashby', 'Lever', 'BambooHR', 'Workable', 'RemoteOK', 'WeWorkRemotely'];
+  const locationOptions = ['All', 'Remote', 'Hyderabad', 'Other'];
   const statusOptions = ['All', 'Pending', 'Applied'];
   const jobTypeOptions = ['All', 'Internship', 'Full-Time'];
   const timeOptions = ['All', 'Last Hour', 'Last 24 Hours', 'Last 7 Days'];
