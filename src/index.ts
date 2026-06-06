@@ -1,5 +1,5 @@
 import cron from 'node-cron';
-import { connectDatabase } from './config/db.js';
+import { connectDatabase, disconnectDatabase } from './config/db.js';
 import { config } from './config/env.js';
 import { dbService } from './services/DbService.js';
 import ArbeitnowScraper from './scrapers/ArbeitnowScraper.js';
@@ -180,6 +180,12 @@ async function main() {
     await runPipeline();
   } catch (error) {
     console.error('[Runner] Startup pipeline run encountered an error:', error);
+  }
+
+  if (process.env.RUN_ONCE === 'true' || process.argv.includes('--once')) {
+    console.log('[Runner] Single-run mode activated. Disconnecting and exiting...');
+    await disconnectDatabase();
+    process.exit(0);
   }
 
   console.log(

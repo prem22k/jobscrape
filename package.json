@@ -7,7 +7,9 @@
   "scripts": {
     "build": "tsc",
     "start": "node dist/index.js",
-    "dev": "node --loader ts-node/esm src/index.ts"
+    "start:once": "tsc && node dist/index.js --once",
+    "dev": "node --loader ts-node/esm src/index.ts",
+    "scrape:once": "node --loader ts-node/esm src/index.ts --once"
   },
   "keywords": [],
   "author": "",
